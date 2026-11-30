@@ -11,7 +11,6 @@ dependencies = [
     "fastmcp>=4.2.5",
     "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.2.4",
-    "requests>=2.31.0",
 ]
 
 [project.scripts]
@@ -20,3 +19,12 @@ cse412-mcp-server = "cse412_mcp_server:main"
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
