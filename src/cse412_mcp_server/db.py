@@ -1,12 +1,14 @@
 import os
 import re
 import secrets
+import sys
 from pathlib import Path
 
 import psycopg
 from psycopg import sql
 
 MCP_USER = "mcp"
+DATABASE_CONNECT_TIMEOUT_SECONDS = 30
 _mcp_password: str | None = None
 
 
@@ -34,6 +36,7 @@ def _database_params() -> dict[str, str | int]:
         "dbname": values["dbname"],
         "user": values["user"],
         "password": values["password"],
+        "connect_timeout": DATABASE_CONNECT_TIMEOUT_SECONDS,
     }
 
 
@@ -138,6 +141,13 @@ def _load_dump_data(cur, dump_path: Path):
             if table in loaded_tables:
                 raise ValueError(f"Duplicate COPY data for table {table}")
 
+            table_number = len(loaded_tables) + 1
+            table_total = len(_DUMP_TABLES)
+            print(
+                f"Loading table {table_number}/{table_total}: {table}...",
+                file=sys.stderr,
+                flush=True,
+            )
             copy_statement = f"COPY public.{table} ({columns}) FROM STDIN"
             with cur.copy(copy_statement) as copy:
                 for data_line in dump:
@@ -147,6 +157,11 @@ def _load_dump_data(cur, dump_path: Path):
                 else:
                     raise ValueError(f"Unterminated COPY data for table {table}")
             loaded_tables.add(table)
+            print(
+                f"Loaded table {table_number}/{table_total}: {table}.",
+                file=sys.stderr,
+                flush=True,
+            )
 
     missing_tables = _DUMP_TABLES - loaded_tables
     if missing_tables:
@@ -163,19 +178,33 @@ def init_database():
 
     database_params = _database_params()
 
-    print("Initializing Database")
+    print("Initializing database...", file=sys.stderr, flush=True)
 
     sql_dir = Path(__file__).resolve().parents[1] / "sql"
     dump_path = sql_dir / "dump.sql"
     mcp_password = secrets.token_urlsafe(32)
 
+    print("Connecting to PostgreSQL...", file=sys.stderr, flush=True)
     with psycopg.connect(**database_params) as conn:
+        print(
+            "Connected. Recreating database tables...",
+            file=sys.stderr,
+            flush=True,
+        )
         with conn.cursor() as cur:
             for sql_file in ("drop_tables.sql", "create_tables.sql"):
+                print(f"Running {sql_file}...", file=sys.stderr, flush=True)
                 cur.execute((sql_dir / sql_file).read_text(encoding="utf-8"))
+            print("Loading data from dump.sql...", file=sys.stderr, flush=True)
             _load_dump_data(cur, dump_path)
+            print("Applying table relationships...", file=sys.stderr, flush=True)
             cur.execute((sql_dir / "add_relationships.sql").read_text(encoding="utf-8"))
+        print("Configuring MCP database user...", file=sys.stderr, flush=True)
         _configure_mcp_user(conn, database_params["dbname"], mcp_password)
     _mcp_password = mcp_password
 
-    print("Database initialized and loaded from dump.sql")
+    print(
+        "Database initialized and loaded from dump.sql.",
+        file=sys.stderr,
+        flush=True,
+    )

@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 import psycopg
@@ -161,7 +162,7 @@ def get_games_by_genre(
 ):
     """Return games that belong to a genre matching *genre* (case-insensitive, partial match)."""
     sql = """
-        SELECT g.g_gid, g.g_name, g.g_hoursplayed, g.g_reviewscore, g.g_lastplayed
+        SELECT DISTINCT g.g_gid, g.g_name, g.g_hoursplayed, g.g_reviewscore, g.g_lastplayed
         FROM game g
         JOIN genrefor gf ON g.g_gid = gf.gf_gid
         JOIN genre gn ON gf.gf_id = gn.gn_id
@@ -172,7 +173,7 @@ def get_games_by_genre(
     return _query(sql, (f"%{genre}%",))
 
 
-# ---------------------------------------------------------------------------
+# -----------------------------------------------------------------------get_game_info----
 # Review score queries
 # ---------------------------------------------------------------------------
 
@@ -327,55 +328,52 @@ def get_game_info(game: str):
 
     Includes genres, developers, and publishers.
     """
-    # Core game row
-    rows = _query("""
-        SELECT g_gid, g_name, g_hoursplayed, g_reviewscore, g_lastplayed, g_oslist, g_languages
-        FROM game
-        WHERE g_name ILIKE %s
-        ORDER BY g_name
+    game = game.strip()
+    if not game:
+        raise ValueError("game must not be empty")
+
+    return _query("""
+        SELECT
+            g.g_gid,
+            g.g_name,
+            g.g_hoursplayed,
+            g.g_reviewscore,
+            g.g_lastplayed,
+            g.g_oslist,
+            g.g_languages,
+            ARRAY(
+                SELECT gn.gn_name
+                FROM genre gn
+                JOIN genrefor gf ON gn.gn_id = gf.gf_id
+                WHERE gf.gf_gid = g.g_gid
+            ) AS genres,
+            ARRAY(
+                SELECT c.c_name
+                FROM creator c
+                JOIN made m ON c.c_cid = m.m_cid
+                WHERE m.m_gid = g.g_gid
+            ) AS developers,
+            ARRAY(
+                SELECT c.c_name
+                FROM creator c
+                JOIN published pb ON c.c_cid = pb.pb_cid
+                WHERE pb.pb_gid = g.g_gid
+            ) AS publishers,
+            COALESCE(
+                (
+                    SELECT json_agg(
+                        json_build_object('dlc_id', d.dlc_id, 'dlc_name', d.dlc_name)
+                        ORDER BY d.dlc_name
+                    )
+                    FROM dlc d
+                    WHERE d.dlc_gid = g.g_gid
+                ),
+                '[]'::json
+            ) AS dlcs
+        FROM game g
+        WHERE g.g_name ILIKE %s
+        ORDER BY g.g_name
     """, (f"%{game}%",))
-
-    results = []
-    for row in rows:
-        gid = row["g_gid"]
-
-        genres = _query("""
-            SELECT gn.gn_name
-            FROM genre gn
-            JOIN genrefor gf ON gn.gn_id = gf.gf_id
-            WHERE gf.gf_gid = %s
-        """, (gid,))
-
-        developers = _query("""
-            SELECT c.c_name
-            FROM creator c
-            JOIN made m ON c.c_cid = m.m_cid
-            WHERE m.m_gid = %s
-        """, (gid,))
-
-        publishers = _query("""
-            SELECT c.c_name
-            FROM creator c
-            JOIN published pb ON c.c_cid = pb.pb_cid
-            WHERE pb.pb_gid = %s
-        """, (gid,))
-
-        dlcs = _query("""
-            SELECT dlc_id, dlc_name
-            FROM dlc
-            WHERE dlc_gid = %s
-            ORDER BY dlc_name
-        """, (gid,))
-
-        results.append({
-            **row,
-            "genres": [r["gn_name"] for r in genres],
-            "developers": [r["c_name"] for r in developers],
-            "publishers": [r["c_name"] for r in publishers],
-            "dlcs": dlcs,
-        })
-
-    return results
 
 
 @mcp.tool
@@ -498,12 +496,23 @@ def run_mcp():
         case "http":
             host = os.getenv("HTTP_HOST", "localhost")
             port = int(os.getenv("HTTP_PORT", "8000"))
+            print(
+                f"Starting server on {host}:{port} using http transport.",
+                file=sys.stderr,
+                flush=True,
+            )
             mcp.run(transport="http", host=host, port=port)
         case "sse":
             host = os.getenv("SSE_HOST", "localhost")
             port = int(os.getenv("SSE_PORT", "8000"))
+            print(
+                f"Starting server on {host}:{port} using sse transport.",
+                file=sys.stderr,
+                flush=True,
+            )
             mcp.run(transport="sse", host=host, port=port)
         case "stdio":
+            print("Starting server using stdio transport.", file=sys.stderr, flush=True)
             mcp.run()
         case protocol:
             raise ValueError(
@@ -513,6 +522,8 @@ def run_mcp():
 
 
 def main():
+    project_root = Path(__file__).resolve().parents[2]
+    load_dotenv(project_root / ".env")
 
     init_database()
 

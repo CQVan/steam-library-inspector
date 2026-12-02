@@ -54,6 +54,7 @@ def test_get_games_by_genre_joins_genre_tables(fake_query):
     assert result == GAME_ROWS
     sql, params = fake_query.last_call
     assert params == ("%Action%",)
+    assert "SELECT DISTINCT g.g_gid" in sql
     assert "JOIN genrefor gf ON g.g_gid = gf.gf_gid" in sql
     assert "JOIN genre gn ON gf.gf_id = gn.gn_id" in sql
     assert "gn.gn_name ILIKE %s" in sql

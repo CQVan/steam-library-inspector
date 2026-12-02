@@ -81,6 +81,7 @@ def test_genre_query_returns_real_games(database, first_genre):
     rows = server.get_games_by_genre(first_genre, limit=5)
 
     assert len(rows) <= 5
+    assert len({row["g_gid"] for row in rows}) == len(rows)
     assert all("g_name" in row for row in rows)
 
 

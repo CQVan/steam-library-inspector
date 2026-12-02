@@ -1,3 +1,5 @@
+import pytest
+
 import cse412_mcp_server as server
 
 
@@ -25,7 +27,7 @@ def test_search_games_by_name_uses_ilike_wildcard(fake_query):
 
 
 def test_get_game_info_assembles_related_records(fake_query):
-    core_rows = [
+    expected = [
         {
             "g_gid": 10,
             "g_name": "Portal 2",
@@ -34,6 +36,10 @@ def test_get_game_info_assembles_related_records(fake_query):
             "g_lastplayed": "2024-01-01T00:00:00",
             "g_oslist": "windows",
             "g_languages": "English",
+            "genres": ["Puzzle"],
+            "developers": ["Valve"],
+            "publishers": ["Valve Publishing"],
+            "dlcs": [{"dlc_id": 1, "dlc_name": "Peer Review"}],
         },
         {
             "g_gid": 11,
@@ -43,36 +49,6 @@ def test_get_game_info_assembles_related_records(fake_query):
             "g_lastplayed": None,
             "g_oslist": "windows",
             "g_languages": "English",
-        },
-    ]
-
-    def router(sql, params):
-        if "FROM game" in sql:
-            return core_rows
-        if "FROM genre gn" in sql:
-            return [{"gn_name": "Puzzle"}] if params == (10,) else [{"gn_name": "Action"}]
-        if "JOIN made" in sql:
-            return [{"c_name": "Valve"}]
-        if "JOIN published" in sql:
-            return [{"c_name": "Valve Publishing"}]
-        if "FROM dlc" in sql:
-            return [{"dlc_id": 1, "dlc_name": "Peer Review"}] if params == (10,) else []
-        raise AssertionError(f"Unexpected query: {sql}")
-
-    fake_query.route(router)
-
-    result = server.get_game_info("Portal")
-
-    assert result == [
-        {
-            **core_rows[0],
-            "genres": ["Puzzle"],
-            "developers": ["Valve"],
-            "publishers": ["Valve Publishing"],
-            "dlcs": [{"dlc_id": 1, "dlc_name": "Peer Review"}],
-        },
-        {
-            **core_rows[1],
             "genres": ["Action"],
             "developers": ["Valve"],
             "publishers": ["Valve Publishing"],
@@ -80,21 +56,30 @@ def test_get_game_info_assembles_related_records(fake_query):
         },
     ]
 
-    assert len(fake_query.calls) == 9
-    first_sql, first_params = fake_query.calls[0]
-    assert "FROM game" in first_sql
-    assert first_params == ("%Portal%",)
+    fake_query.queue(expected)
+
+    result = server.get_game_info("Portal")
+
+    assert result == expected
+    assert len(fake_query.calls) == 1
+    sql, params = fake_query.last_call
+    assert "FROM game g" in sql
+    assert "json_agg" in sql
+    assert params == ("%Portal%",)
 
 
 def test_get_game_info_returns_empty_list_when_no_game_matches(fake_query):
-    def router(sql, params):
-        assert "FROM game" in sql
-        return []
-
-    fake_query.route(router)
+    fake_query.queue([])
 
     assert server.get_game_info("Nonexistent") == []
     assert len(fake_query.calls) == 1
+
+
+def test_get_game_info_rejects_blank_search(fake_query):
+    with pytest.raises(ValueError, match="game must not be empty"):
+        server.get_game_info("  ")
+
+    assert fake_query.calls == []
 
 
 def test_get_game_playtime_returns_matching_games(fake_query):

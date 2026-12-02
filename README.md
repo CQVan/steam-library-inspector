@@ -66,3 +66,5 @@ To run the mocked/unit tests without requiring PostgreSQL, use the `--wo-db` opt
 ```powershell
 uv run pytest --wo-db
 ```
+
+Note: Do not run the test while the mcp server is running as this will disrupt the mcp server's connection to the database
