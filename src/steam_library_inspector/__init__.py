@@ -184,11 +184,10 @@ def get_games_by_review_score(
     limit: int = 0,
     offset: int = 0
 ):
-    """Return games whose Steam review score (1–9 scale) falls within [minimum_score, maximum_score].
+    """Return games whose positive-review percentage falls within the requested range.
 
-    Steam review scores:
-      1 = Overwhelmingly Negative, 3 = Mostly Negative, 5 = Mixed,
-      7 = Mostly Positive, 8 = Very Positive, 9 = Overwhelmingly Positive.
+    Scores are stored as percentages from 0 to 100 (for example, 98 means 98%).
+    The default range is 1 to 9.
     """
     sql = """
         SELECT g_gid, g_name, g_reviewscore, g_hoursplayed, g_lastplayed
