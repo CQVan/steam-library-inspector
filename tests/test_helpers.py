@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-import cse412_mcp_server as server
-import cse412_mcp_server.db as db
-from cse412_mcp_server import _apply_limit_offset
+import steam_library_inspector as server
+import steam_library_inspector.db as db
+from steam_library_inspector import _apply_limit_offset
 
 
 @pytest.mark.parametrize(

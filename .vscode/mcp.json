@@ -1,6 +1,6 @@
 {
   "servers": {
-    "cse412-mcp-server": {
+    "steam-library-inspector": {
       "type": "http",
       "url": "http://127.0.0.1:8000/mcp"
     }

@@ -1,6 +1,6 @@
 import pytest
 
-import cse412_mcp_server as server
+import steam_library_inspector as server
 
 
 @pytest.mark.parametrize(

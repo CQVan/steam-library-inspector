@@ -1,6 +1,6 @@
 import pytest
 
-import cse412_mcp_server as server
+import steam_library_inspector as server
 
 
 def test_search_games_by_name_uses_ilike_wildcard(fake_query):

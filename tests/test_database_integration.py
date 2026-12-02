@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-import cse412_mcp_server as server
+import steam_library_inspector as server
 
 pytestmark = pytest.mark.database
 

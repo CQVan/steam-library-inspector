@@ -1,5 +1,5 @@
 [project]
-name = "cse412-mcp-server"
+name = "steam-library-inspector"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-cse412-mcp-server = "cse412_mcp_server:main"
+steam-library-inspector = "steam_library_inspector:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

@@ -1,4 +1,4 @@
-import cse412_mcp_server as server
+import steam_library_inspector as server
 
 
 def test_get_database_scheme_groups_columns_by_table(fake_query):

@@ -1,4 +1,4 @@
-# CSE412 MCP Server
+# Steam Library Inspector
 
 ## Configuration
 
@@ -48,7 +48,7 @@ Install the project dependencies and start the server with [uv](https://docs.ast
 
 ```powershell
 uv sync
-uv run cse412-mcp-server
+uv run steam-library-inspector
 ```
 
 Starting the server initializes the PostgreSQL database and then uses the transport configured by `TRANSPORT_PROTOCOL` in `.env`. Because initialization recreates the database tables, only run the server against a database whose contents may be replaced.

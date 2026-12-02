@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 from dotenv import load_dotenv
 
-import cse412_mcp_server as server
-import cse412_mcp_server.db as db
+import steam_library_inspector as server
+import steam_library_inspector.db as db
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -53,7 +53,7 @@ def pytest_runtest_call(item):
 
 
 class FakeQuery:
-    """Stand-in for ``cse412_mcp_server._query``.
+    """Stand-in for ``steam_library_inspector._query``.
 
     Records every ``(sql, params)`` call and either replays queued results or
     delegates to a router function when a test needs to answer several

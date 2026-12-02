@@ -1,4 +1,4 @@
-import cse412_mcp_server as server
+import steam_library_inspector as server
 
 
 def test_get_games_by_review_score_defaults(fake_query):

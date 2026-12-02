@@ -6,7 +6,7 @@ import psycopg
 from fastmcp import FastMCP
 from dotenv import load_dotenv
 
-from cse412_mcp_server.db import init_database, _database_params
+from steam_library_inspector.db import init_database, _database_params
 
 mcp = FastMCP("Steam Library Inspector")
 
@@ -17,7 +17,7 @@ mcp = FastMCP("Steam Library Inspector")
 
 def _query(sql: str, params=None) -> list[dict]:
     """Execute a SELECT query as the read-only MCP user and return rows as dicts."""
-    import cse412_mcp_server.db as _db
+    import steam_library_inspector.db as _db
 
     db_params = _database_params()
     db_params["user"] = _db.MCP_USER
